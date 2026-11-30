@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import "./PagePanier.css";
 import type { ArticlePanierDetaille } from "../data/panierTemporaire";
+import FormulaireLivraison from "../components/FormulaireLivraison";
 
 /**
  * Affiche le panier de l'utilisateur connecté à partir des données du backend.
@@ -360,6 +361,7 @@ function PagePanier() {
             </p>
           </div>
         )}
+        {articles.length > 0 && <FormulaireLivraison />}
       </div>
     </div>
   );
