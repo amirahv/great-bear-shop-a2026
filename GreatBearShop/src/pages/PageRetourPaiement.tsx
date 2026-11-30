@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
 type StatutPaiement = "EN_ATTENTE" | "PAYE" | "ECHEC" | "ANNULE" | "EXPIRE";
 
@@ -38,11 +40,14 @@ const messages: Record<StatutPaiement, { texte: string; couleur: string }> = {
 function PageRetourPaiement() {
   const [parametres] = useSearchParams();
   const commandeId = parametres.get("commandeId");
-
+  const retourAnnule = parametres.get("retour") === "annule";
   const [statut, setStatut] = useState<StatutPaiement | null>(null);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState("");
   const [tentative, setTentative] = useState(0);
+  const [repriseEnCours, setRepriseEnCours] = useState(false);
+  const [erreurReprise, setErreurReprise] = useState("");
+  const controleurReprise = useRef<AbortController | null>(null);
 
   useEffect(() => {
     // Empêche une ancienne requête de modifier une page quittée.
@@ -50,6 +55,7 @@ function PageRetourPaiement() {
     const controleur = new AbortController();
 
     async function verifierPaiement() {
+      setRepriseEnCours(false);
       setChargement(true);
       setErreur("");
       setStatut(null);
@@ -61,20 +67,17 @@ function PageRetourPaiement() {
       }
 
       try {
-        const reponse = await fetch(
-          "http://localhost:4000/api/paiements/synchroniser",
-          {
-            method: "POST",
+        const reponse = await fetch(`${API_URL}/api/paiements/synchroniser`, {
+          method: "POST",
 
-            // Transmet le cookie de l'utilisateur connecté.
-            credentials: "include",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ commandeId }),
-            signal: controleur.signal,
+          // Transmet le cookie de l'utilisateur connecté.
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
           },
-        );
+          body: JSON.stringify({ commandeId }),
+          signal: controleur.signal,
+        });
 
         if (reponse.status === 401) {
           throw new Error(
@@ -118,8 +121,69 @@ function PageRetourPaiement() {
     return () => {
       actif = false;
       controleur.abort();
+      controleurReprise.current?.abort();
+      controleurReprise.current = null;
     };
   }, [commandeId, tentative]);
+
+  const peutReprendre = retourAnnule && !chargement && statut === "EN_ATTENTE";
+
+  /**
+   * Demande au serveur de rouvrir la session Stripe de la commande existante.
+   */
+  async function reprendrePaiement() {
+    if (!commandeId || !peutReprendre || controleurReprise.current) {
+      return;
+    }
+
+    const controleur = new AbortController();
+    controleurReprise.current = controleur;
+    setRepriseEnCours(true);
+    setErreurReprise("");
+
+    try {
+      const reponse = await fetch(`${API_URL}/api/paiements/session`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ commandeId }),
+        signal: controleur.signal,
+      });
+
+      const donnees: { url?: string; message?: string } | null = await reponse
+        .json()
+        .catch(() => null);
+
+      if (controleur.signal.aborted) {
+        return;
+      }
+
+      if (!reponse.ok || typeof donnees?.url !== "string") {
+        // La session a pu expirer depuis la dernière vérification.
+        if (reponse.status === 409) {
+          setTentative((valeur) => valeur + 1);
+        }
+
+        throw new Error(
+          donnees?.message ?? "Impossible de reprendre le paiement.",
+        );
+      }
+
+      window.location.assign(donnees.url);
+    } catch (error) {
+      if (controleur.signal.aborted) {
+        return;
+      }
+
+      setErreurReprise(
+        error instanceof Error
+          ? error.message
+          : "Impossible de joindre le serveur.",
+      );
+      controleurReprise.current = null;
+      setRepriseEnCours(false);
+    }
+  }
 
   const message = statut ? messages[statut] : null;
 
@@ -137,16 +201,32 @@ function PageRetourPaiement() {
 
       {!chargement && message && (
         <div className={`alert alert-${message.couleur}`} role="status">
-          {message.texte}
+          {peutReprendre
+            ? "Vous êtes revenu de Stripe avant de terminer le paiement. Vous pouvez le reprendre."
+            : message.texte}
         </div>
       )}
-
+      {peutReprendre && erreurReprise && (
+        <div className="alert alert-danger" role="alert">
+          {erreurReprise}
+        </div>
+      )}
       <div className="d-flex flex-wrap gap-3">
+        {peutReprendre && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={repriseEnCours}
+            onClick={() => void reprendrePaiement()}
+          >
+            {repriseEnCours ? "Ouverture de Stripe…" : "Reprendre le paiement"}
+          </button>
+        )}
         {commandeId && (
           <button
             type="button"
             className="btn btn-primary"
-            disabled={chargement}
+            disabled={chargement || repriseEnCours}
             onClick={() => setTentative((valeur) => valeur + 1)}
           >
             Actualiser l'état
