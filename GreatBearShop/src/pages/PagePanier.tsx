@@ -91,7 +91,7 @@ function PagePanier() {
    * @author Amir
    */
   async function retirerArticle(produitId: string) {
-    if (modificationEnCours) {
+    if (modificationEnCours || tentativePaiementActive) {
       return;
     }
 
@@ -331,7 +331,9 @@ function PagePanier() {
                       <button
                         type="button"
                         className="btn bouton-panier bouton-retirer"
-                        disabled={modificationEnCours}
+                        disabled={
+                          modificationEnCours || tentativePaiementActive
+                        }
                         onClick={() => retirerArticle(article.produitId)}
                       >
                         Retirer
