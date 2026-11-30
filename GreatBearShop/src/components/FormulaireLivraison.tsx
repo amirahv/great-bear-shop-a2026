@@ -1,4 +1,5 @@
 import { useRef, useState, type SubmitEvent } from "react";
+import { useNavigate } from "react-router";
 
 interface AdresseLivraison {
   noCivic: number;
@@ -75,6 +76,7 @@ function FormulaireLivraison({
   desactive,
   onTentativeActive,
 }: FormulaireLivraisonProps) {
+  const navigate = useNavigate();
   const [tentative, setTentative] = useState<TentativePaiement | null>(null);
   const [paiementEnCours, setPaiementEnCours] = useState(false);
   const [erreur, setErreur] = useState("");
@@ -157,7 +159,17 @@ function FormulaireLivraison({
         );
       }
 
-      // Redirige vers Stripe Checkout pour le paiement.
+      // Prépare la page que le client retrouvera s’il utilise Précédent depuis Stripe.
+      const parametresRetour = new URLSearchParams({
+        commandeId,
+        retour: "annule",
+      });
+
+      await navigate(`/paiement/retour?${parametresRetour.toString()}`, {
+        replace: true,
+        flushSync: true,
+      });
+
       window.location.assign(donneesSession.url);
     } catch (erreur) {
       setErreur(

@@ -126,6 +126,20 @@ function PageRetourPaiement() {
     };
   }, [commandeId, tentative]);
 
+  useEffect(() => {
+    function actualiserAuRetour(evenement: PageTransitionEvent) {
+      if (evenement.persisted) {
+        setTentative((valeur) => valeur + 1);
+      }
+    }
+
+    window.addEventListener("pageshow", actualiserAuRetour);
+
+    return () => {
+      window.removeEventListener("pageshow", actualiserAuRetour);
+    };
+  }, []);
+
   const peutReprendre = retourAnnule && !chargement && statut === "EN_ATTENTE";
 
   /**
