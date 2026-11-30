@@ -421,7 +421,6 @@ export async function updateUtilisateurParId(
       return;
     }
 
-    const utilisateur = req.params.id; // utilisateur a mettre a jour
     const collectionUtilisateur = getDb().collection<Utilisateur>(
       Collection.UTILISATEURS,
     );
