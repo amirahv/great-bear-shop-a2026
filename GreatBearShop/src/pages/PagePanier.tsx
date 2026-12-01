@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import "./PagePanier.css";
 import type { ArticlePanierDetaille } from "../data/panierTemporaire";
+import FormulaireLivraison from "../components/FormulaireLivraison";
 
 /**
- * Affiche le panier de l'utilisateur connecté à partir des données du backend.
+ * Charge le panier de l’utilisateur connecté depuis le backend et affiche
+ * ses articles et son sous-total.
+ * Permet de modifier les quantités, de retirer des articles et d’accéder
+ * au formulaire de livraison pour lancer le paiement avec Stripe.
  *
  * @author Amir
  */
@@ -15,6 +19,9 @@ function PagePanier() {
   const [erreurModification, setErreurModification] = useState("");
   // Désactive les boutons pendant une modification du panier.
   const [modificationEnCours, setModificationEnCours] = useState(false);
+  // Bloque les changements de quantité et les retraits pendant une tentative
+  // pour conserver le panier associé à la commande en cours.
+  const [tentativePaiementActive, setTentativePaiementActive] = useState(false);
 
   useEffect(() => {
     let actif = true;
@@ -84,7 +91,7 @@ function PagePanier() {
    * @author Amir
    */
   async function retirerArticle(produitId: string) {
-    if (modificationEnCours) {
+    if (modificationEnCours || tentativePaiementActive) {
       return;
     }
 
@@ -283,7 +290,11 @@ function PagePanier() {
                         type="button"
                         className="btn bouton-panier bouton-quantite"
                         aria-label={`Diminuer la quantité de ${article.nom}`}
-                        disabled={modificationEnCours || article.quantite <= 1}
+                        disabled={
+                          modificationEnCours ||
+                          tentativePaiementActive ||
+                          article.quantite <= 1
+                        }
                         onClick={() =>
                           modifierQuantite(
                             article.produitId,
@@ -302,7 +313,9 @@ function PagePanier() {
                         type="button"
                         className="btn bouton-panier bouton-quantite"
                         aria-label={`Augmenter la quantité de ${article.nom}`}
-                        disabled={modificationEnCours}
+                        disabled={
+                          modificationEnCours || tentativePaiementActive
+                        }
                         onClick={() =>
                           modifierQuantite(
                             article.produitId,
@@ -318,7 +331,9 @@ function PagePanier() {
                       <button
                         type="button"
                         className="btn bouton-panier bouton-retirer"
-                        disabled={modificationEnCours}
+                        disabled={
+                          modificationEnCours || tentativePaiementActive
+                        }
                         onClick={() => retirerArticle(article.produitId)}
                       >
                         Retirer
@@ -359,6 +374,17 @@ function PagePanier() {
               Avant taxes et frais de livraison.
             </p>
           </div>
+        )}
+        {/* Affiche le formulaire de livraison uniquement si le panier contient des articles. */}
+        {articles.length > 0 && (
+          <FormulaireLivraison
+            desactive={
+              modificationEnCours ||
+              (!tentativePaiementActive &&
+                articles.some((article) => !article.disponible))
+            }
+            onTentativeActive={setTentativePaiementActive}
+          />
         )}
       </div>
     </div>
