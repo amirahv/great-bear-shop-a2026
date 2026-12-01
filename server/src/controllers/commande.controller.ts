@@ -381,16 +381,9 @@ export async function obtenirCommandeParUtilisateurId(
 
     const commande = await getDb()
       .collection<Commande>(Collection.COMMANDES)
-      .find({ utilisateurId })
+      .find({ utilisateurId, "paiement.statut": "PAYE" })
+      .sort({ dateAchat: -1 }) // les plus recents en premier
       .toArray();
-
-    if (commande.length === 0) {
-      res.status(404).json({
-        message: "Aucune commande trouvée pour cet utilisateur",
-      });
-
-      return;
-    }
 
     // retourne le array contenant toutes les commandes passees
     res.status(200).json(commande);

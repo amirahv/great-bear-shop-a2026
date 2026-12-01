@@ -68,7 +68,7 @@ utilisateurRouter.get(
 );
 
 /**
- * GET /api/utilisateur/monProfil
+ * GET /api/utilisateurs/monProfil
  *
  * Retourne les informations d'un utilisateur sans son mot de passe
  */

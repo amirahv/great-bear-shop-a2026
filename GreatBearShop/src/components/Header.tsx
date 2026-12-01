@@ -14,7 +14,6 @@ function Header() {
         </Link>
 
         <nav>
-       
           <Link to="/clothing" className="text-white text-decoration-none me-3">
             Vêtements
           </Link>
@@ -23,11 +22,17 @@ function Header() {
             Livres
           </Link>
 
-          <Link to="/connexion" className="text-white text-decoration-none me-3">
+          <Link
+            to="/connexion"
+            className="text-white text-decoration-none me-3"
+          >
             Connexion
           </Link>
 
-          <Link to="/inscription" className="text-white text-decoration-none me-3">
+          <Link
+            to="/inscription"
+            className="text-white text-decoration-none me-3"
+          >
             Inscription
           </Link>
         </nav>
@@ -37,4 +42,3 @@ function Header() {
 }
 
 export default Header;
-
