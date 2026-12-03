@@ -49,6 +49,12 @@ function FormulaireProduit({
   const [categorieSirop, setCategorieSirop] = useState("");
   const [biologique, setBiologique] = useState(false);
 
+  // INFORMATIONS DU JEU VIDÉO
+// Jeu vidéo
+const [consoleJeu, setConsoleJeu] = useState("");
+const [developpeur, setDeveloppeur] = useState("");
+const [editeur, setEditeur] = useState("");
+
   // GESTION DU FORMULAIRE
   const [erreur, setErreur] = useState("");
   const [enregistrement, setEnregistrement] = useState(false);
@@ -100,6 +106,14 @@ function FormulaireProduit({
           biologique,
         };
       }
+
+   if (categorie === "jeu-video") {
+  caracteristiques = {
+    console: consoleJeu,
+    developpeur,
+    editeur,
+  };
+}
 
       // CONSTRUCTION DU PRODUIT
       const nouveauProduit = {
@@ -161,9 +175,8 @@ function FormulaireProduit({
               >
                 <option value="livre">Livre</option>
                 <option value="vetement">Vêtement</option>
-                <option value="sirop-erable">
-                  Sirop d'érable
-                </option>
+                <option value="sirop-erable">Sirop d'érable</option>
+                <option value="jeu-video">Jeu vidéo</option>
               </select>
             </div>
 
@@ -532,6 +545,69 @@ function FormulaireProduit({
 
               </div>
             )}
+
+            {/* CATÉGORIE JEU VIDÉO */}
+{categorie === "jeu-video" && (
+  <div>
+
+    <h5 className="fw-bold mb-3">
+      Informations du jeu vidéo
+    </h5>
+
+    {/* CONSOLE */}
+    <div className="mb-3">
+      <label className="form-label fw-bold">
+        Console
+      </label>
+
+      <select
+  className="form-select"
+  value={consoleJeu}
+  onChange={(e) => setConsoleJeu(e.target.value)}
+  required
+>
+  <option value="">Sélectionner une console</option>
+  <option value="PC">PC</option>
+  <option value="PlayStation 4">PlayStation 4</option>
+  <option value="PlayStation 5">PlayStation 5</option>
+  <option value="Xbox One">Xbox One</option>
+  <option value="Xbox Series X">Xbox Series X</option>
+  <option value="Nintendo Switch">Nintendo Switch</option>
+</select>
+    </div>
+
+    {/* DÉVELOPPEUR */}
+    <div className="mb-3">
+      <label className="form-label fw-bold">
+        Développeur
+      </label>
+
+      <input
+        type="text"
+        className="form-control"
+        value={developpeur}
+        onChange={(e) => setDeveloppeur(e.target.value)}
+        required
+      />
+    </div>
+
+    {/* ÉDITEUR */}
+    <div className="mb-3">
+      <label className="form-label fw-bold">
+        Éditeur
+      </label>
+
+      <input
+        type="text"
+        className="form-control"
+        value={editeur}
+        onChange={(e) => setEditeur(e.target.value)}
+        required
+      />
+    </div>
+
+  </div>
+)}
 
           </fieldset>
 
