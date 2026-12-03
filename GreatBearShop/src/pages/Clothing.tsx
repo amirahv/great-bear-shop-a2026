@@ -1,4 +1,3 @@
-
 import { useNavigate } from "react-router";
 import { useEffect, useState } from "react";
 import products from "../data/products";
@@ -63,10 +62,7 @@ function Clothing() {
       <main className="container clothing-main">
         <div className="clothing-header">
           <h1>Vêtements</h1>
-          <p>
-            Découvrez notre collection de vêtements
-            de marques canadiennes.
-          </p>
+          <p>Découvrez notre collection de vêtements de marques canadiennes.</p>
         </div>
 
         <div className="clothing-filters">
@@ -75,9 +71,7 @@ function Clothing() {
               key={option}
               type="button"
               className={
-                gender === option
-                  ? "clothing-filter active"
-                  : "clothing-filter"
+                gender === option ? "clothing-filter active" : "clothing-filter"
               }
               aria-pressed={gender === option}
               onClick={() => setGender(option)}

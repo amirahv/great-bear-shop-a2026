@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import "./PagePanier.css";
 import panierTemporaire, {
@@ -49,11 +48,8 @@ function PagePanier() {
       return;
     }
 
-    setArticles((articlesActuels) =>
-      articlesActuels.map((article) => {
-        if (article.produitId !== produitId) {
-          return article;
-        }
+    setErreurModification("");
+    setModificationEnCours(true);
 
         const prixEnCentimes =
           article.prixUnitaire !== null
@@ -82,6 +78,20 @@ function PagePanier() {
     }
 
     sousTotalEnCentimes += Math.round(article.totalLigne * 100);
+  }
+
+  if (chargement) {
+    return <p className="container py-5">Chargement du panier…</p>;
+  }
+
+  if (erreur) {
+    return (
+      <div className="container py-5">
+        <p className="alert alert-danger" role="alert">
+          {erreur}
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -129,7 +139,11 @@ function PagePanier() {
                         type="button"
                         className="btn bouton-panier bouton-quantite"
                         aria-label={`Diminuer la quantité de ${article.nom}`}
-                        disabled={article.quantite <= 1}
+                        disabled={
+                          modificationEnCours ||
+                          tentativePaiementActive ||
+                          article.quantite <= 1
+                        }
                         onClick={() =>
                           modifierQuantite(
                             article.produitId,
@@ -148,6 +162,9 @@ function PagePanier() {
                         type="button"
                         className="btn bouton-panier bouton-quantite"
                         aria-label={`Augmenter la quantité de ${article.nom}`}
+                        disabled={
+                          modificationEnCours || tentativePaiementActive
+                        }
                         onClick={() =>
                           modifierQuantite(
                             article.produitId,
@@ -163,6 +180,9 @@ function PagePanier() {
                       <button
                         type="button"
                         className="btn bouton-panier bouton-retirer"
+                        disabled={
+                          modificationEnCours || tentativePaiementActive
+                        }
                         onClick={() => retirerArticle(article.produitId)}
                       >
                         Retirer
@@ -203,6 +223,17 @@ function PagePanier() {
               Avant taxes et frais de livraison.
             </p>
           </div>
+        )}
+        {/* Affiche le formulaire de livraison uniquement si le panier contient des articles. */}
+        {articles.length > 0 && (
+          <FormulaireLivraison
+            desactive={
+              modificationEnCours ||
+              (!tentativePaiementActive &&
+                articles.some((article) => !article.disponible))
+            }
+            onTentativeActive={setTentativePaiementActive}
+          />
         )}
       </div>
     </div>

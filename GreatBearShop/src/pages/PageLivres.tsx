@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import livres from "../data/livres";
@@ -6,6 +5,11 @@ import CarteLivre from "../components/CarteLivre";
 import { obtenirProduits } from "../services/api";
 import type { ProduitAPI } from "../services/api";
 
+/**
+ * Charge les livres depuis le backend et affiche leurs fiches.
+ *
+ * @author Amir
+ */
 function PageLivres() {
   const navigate = useNavigate();
 
