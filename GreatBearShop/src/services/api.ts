@@ -1,4 +1,3 @@
-
 const API_URL = "http://localhost:4000";
 
 export interface ProduitAPI {
@@ -43,7 +42,7 @@ export async function obtenirProduits(): Promise<ProduitAPI[]> {
 
   const data = await response.json();
 
-  return Array.isArray(data) ? data : data.value ?? [];
+  return Array.isArray(data) ? data : (data.value ?? []);
 }
 
 export async function obtenirProduitParId(id: string): Promise<ProduitAPI> {
@@ -54,4 +53,38 @@ export async function obtenirProduitParId(id: string): Promise<ProduitAPI> {
   }
 
   return await response.json();
+}
+
+/**
+ * Ajoute un article au panier de l'utilisateur connecté.
+ *
+ * @author Amir
+ */
+export async function ajouterArticlePanier(
+  produitId: string,
+  quantite: number = 1,
+): Promise<void> {
+  const reponse = await fetch(`${API_URL}/api/panier/articles`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      produitId,
+      quantite,
+    }),
+  });
+
+  if (reponse.status === 401) {
+    throw new Error("Connectez-vous pour ajouter un article au panier.");
+  }
+
+  if (!reponse.ok) {
+    const donnees = await reponse.json().catch(() => null);
+
+    throw new Error(
+      donnees?.message ?? "Impossible d’ajouter l’article au panier.",
+    );
+  }
 }
