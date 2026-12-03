@@ -1,6 +1,5 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-
 import { createBrowserRouter, RouterProvider, Outlet } from "react-router";
 
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -20,6 +19,7 @@ import PagePanier from "./pages/PagePanier";
 import PageLivres from "./pages/PageLivres";
 import PageConnexion from "./pages/PageConnexion";
 import Games from "./pages/Games";
+import ProductDetails from "./pages/ProductDetails";
 import Profil from "./pages/PageProfil";
 import PageRetourPaiement from "./pages/PageRetourPaiement";
 
@@ -27,15 +27,12 @@ import PageRetourPaiement from "./pages/PageRetourPaiement";
 function Layout() {
   return (
     <div className="shop-layout">
-      {/* MENU EN HAUT */}
       <Navbar />
 
-      {/* CONTENU DE LA PAGE */}
       <main className="shop-main">
         <Outlet />
       </main>
 
-      {/* FOOTER EN BAS */}
       <Footer />
     </div>
   );
@@ -61,6 +58,10 @@ const router = createBrowserRouter([
       {
         path: "/livres",
         element: <PageLivres />,
+      },
+      {
+        path: "/produit/:id",
+        element: <ProductDetails />,
       },
       {
         path: "/connexion",

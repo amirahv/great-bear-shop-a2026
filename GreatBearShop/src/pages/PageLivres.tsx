@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router";
+import livres from "../data/livres";
 import CarteLivre from "../components/CarteLivre";
-import type { ProduitCatalogue } from "../types/produit";
+import { obtenirProduits } from "../services/api";
+import type { ProduitAPI } from "../services/api";
 
 /**
  * Charge les livres depuis le backend et affiche leurs fiches.
@@ -8,73 +11,64 @@ import type { ProduitCatalogue } from "../types/produit";
  * @author Amir
  */
 function PageLivres() {
-  const [livres, setLivres] = useState<ProduitCatalogue[]>([]);
-  const [chargement, setChargement] = useState(true);
-  const [erreur, setErreur] = useState("");
+  const navigate = useNavigate();
+
+  const [apiBooks, setApiBooks] = useState<ProduitAPI[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    // Ignore les résultats si l'utilisateur quitte la page pendant le chargement.
-    let actif = true;
-
-    async function chargerLivres() {
-      try {
-        const reponse = await fetch("http://localhost:4000/api/produits");
-
-        if (!reponse.ok) {
-          throw new Error("Impossible de charger les livres.");
-        }
-
-        const produits: ProduitCatalogue[] = await reponse.json();
-
-        if (actif) {
-          // La route retourne toutes les catégories de produits.
-          setLivres(
-            produits.filter((produit) => produit.categorie === "livre"),
-          );
-        }
-      } catch (error) {
-        if (actif) {
-          setErreur(
-            error instanceof Error
-              ? error.message
-              : "Impossible de joindre le serveur.",
-          );
-        }
-      } finally {
-        if (actif) {
-          setChargement(false);
-        }
-      }
-    }
-
-    void chargerLivres();
-
-    return () => {
-      actif = false;
-    };
+    obtenirProduits()
+      .then((data) => {
+        setApiBooks(data.filter((p) => p.categorie === "livre"));
+      })
+      .catch(() => setError("Impossible de charger les livres."))
+      .finally(() => setLoading(false));
   }, []);
+
+  const books = apiBooks.map((product, index) => {
+    const isbn = String(product.caracteristiques.isbn ?? "");
+
+    const localBook = livres.find(
+      (book) => String(book.isbn) === isbn
+    );
+
+    return {
+      id: index,
+      productId: product._id,
+      titre: product.nom,
+      auteur: product.caracteristiques.auteur ?? "",
+      maison_edition: product.caracteristiques.maisonEdition ?? "",
+      annee_publication: product.caracteristiques.anneePublication ?? 0,
+      nombre_pages: product.caracteristiques.nombrePages ?? 0,
+      prix: product.prix,
+      image: localBook?.image ?? "",
+    };
+  });
 
   return (
     <div style={{ backgroundColor: "#BBBBBB", minHeight: "100vh" }}>
       <div className="container py-5">
         <h1 className="text-center mb-4 text-dark">Livres</h1>
 
-        {chargement ? (
-          <p role="status">Chargement des livres…</p>
-        ) : erreur ? (
-          <p className="alert alert-danger" role="alert">
-            {erreur}
-          </p>
-        ) : livres.length === 0 ? (
-          <p>Aucun livre disponible pour le moment.</p>
-        ) : (
+        {loading && <p className="text-center">Chargement des livres...</p>}
+        {error && <p className="text-danger text-center">{error}</p>}
+
+        {!loading && !error && (
           <div className="row g-4">
-            {livres.map((livre) => (
-              <div className="col-12 col-sm-6 col-lg-3" key={livre._id}>
-                <CarteLivre livre={livre} />
+            {books.map((livre) => (
+              <div className="col-12 col-sm-6 col-lg-3" key={livre.id}>
+                <CarteLivre
+                  livre={livre}
+                  onDetails={(id) => navigate(`/produit/${id}`)}
+                />
               </div>
             ))}
           </div>
+        )}
+
+        {!loading && !error && books.length === 0 && (
+          <p className="text-center">Aucun livre disponible.</p>
         )}
       </div>
     </div>
