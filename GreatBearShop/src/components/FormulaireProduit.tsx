@@ -7,7 +7,11 @@ type FormulaireProduitProps = {
   onProduitAjoute: (produit: Produit) => void;
 };
 
-type Categorie = "livre" | "vetement" | "sirop-erable";
+type Categorie =
+  | "livre"
+  | "vetement"
+  | "sirop-erable"
+  | "jeu-video";
 
 function FormulaireProduit({
   onAnnuler,

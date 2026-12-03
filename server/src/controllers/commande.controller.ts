@@ -418,22 +418,31 @@ export async function obtenirCommandeParUtilisateurId(
  */
 export async function obtenirToutesCommandes(
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> {
   try {
     const commandes = await getDb()
       .collection<Commande>(Collection.COMMANDES)
       .find()
-      .sort({ dateAchat: -1 })
       .toArray();
 
-    res.status(200).json(commandes);
+    if (commandes.length === 0) {
+      res.status(404).json({
+        message: "Aucune commande trouvee",
+      });
 
+      return;
+    }
+
+    res.status(200).json(commandes);
   } catch (error) {
-    console.error(error);
+    console.error(
+      `[${new Date().toISOString()}] obtenirTousCommande() -> `,
+      error,
+    );
 
     res.status(500).json({
-      message: "Impossible de retrouver les commandes",
+      message: "Impossible de retrouver les commandes passees",
     });
   }
 }
