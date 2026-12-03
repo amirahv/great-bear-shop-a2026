@@ -36,7 +36,11 @@ function LoginForm() {
         throw new Error(donnees.message || "Connexion impossible.");
       }
 
-      navigate("/profil");
+      if (donnees.role === "administrateur") {
+  navigate("/administrateur");
+} else {
+  navigate("/profil");
+}
     } catch (error) {
       setErreur(
         error instanceof Error
