@@ -1,74 +1,216 @@
 import { useEffect, useState } from "react";
 import "./PagePanier.css";
-import panierTemporaire, {
-  type ArticlePanierDetaille,
-} from "../data/panierTemporaire";
-
-const CLE_PANIER = "greatBearPanier";
+import type { ArticlePanierDetaille } from "../data/panierTemporaire";
+import FormulaireLivraison from "../components/FormulaireLivraison";
 
 /**
- * Affiche les articles du panier et permet de modifier leurs quantités
- * ou de les retirer.
+ * Charge le panier de l’utilisateur connecté depuis le backend et affiche
+ * ses articles et son sous-total.
+ * Permet de modifier les quantités, de retirer des articles et d’accéder
+ * au formulaire de livraison pour lancer le paiement avec Stripe.
+ *
+ * @author Amir
  */
 function PagePanier() {
-  // Récupère le panier sauvegardé ou utilise les articles temporaires.
-  const [articles, setArticles] = useState<ArticlePanierDetaille[]>(() => {
-    const sauvegarde = localStorage.getItem(CLE_PANIER);
+  const [articles, setArticles] = useState<ArticlePanierDetaille[]>([]);
+  const [chargement, setChargement] = useState(true);
+  const [erreur, setErreur] = useState("");
+  // Affiche les erreurs de modification sans masquer le panier.
+  const [erreurModification, setErreurModification] = useState("");
+  // Désactive les boutons pendant une modification du panier.
+  const [modificationEnCours, setModificationEnCours] = useState(false);
+  // Bloque les changements de quantité et les retraits pendant une tentative
+  // pour conserver le panier associé à la commande en cours.
+  const [tentativePaiementActive, setTentativePaiementActive] = useState(false);
 
-    if (sauvegarde !== null) {
+  useEffect(() => {
+    let actif = true;
+
+    /**
+     * Récupère le panier associé au cookie de connexion du navigateur.
+     * Un utilisateur sans panier est affiché avec une liste vide.
+     *
+     * @author Amir
+     */
+    async function chargerPanier() {
       try {
-        return JSON.parse(sauvegarde) as ArticlePanierDetaille[];
-      } catch {
-        return panierTemporaire;
+        const reponse = await fetch("http://localhost:4000/api/panier", {
+          credentials: "include",
+        });
+
+        if (reponse.status === 401) {
+          throw new Error("Connectez-vous pour consulter votre panier.");
+        }
+
+        // Le backend retourne 404 si cet utilisateur n'a pas encore de panier.
+        if (reponse.status === 404) {
+          if (actif) {
+            setArticles([]);
+          }
+          return;
+        }
+
+        const donnees = await reponse.json();
+
+        if (!reponse.ok) {
+          throw new Error(
+            donnees.message || "Impossible de charger le panier.",
+          );
+        }
+
+        if (actif) {
+          setArticles(donnees.articles);
+        }
+      } catch (error) {
+        if (actif) {
+          setErreur(
+            error instanceof Error
+              ? error.message
+              : "Impossible de charger le panier.",
+          );
+        }
+      } finally {
+        if (actif) {
+          setChargement(false);
+        }
       }
     }
 
-    return panierTemporaire;
-  });
+    void chargerPanier();
 
-  // Sauvegarde automatiquement chaque modification du panier.
-  useEffect(() => {
-    localStorage.setItem(CLE_PANIER, JSON.stringify(articles));
-  }, [articles]);
-
-  /**
-   * Retire un article du panier.
-   */
-  function retirerArticle(produitId: string) {
-    setArticles((articlesActuels) =>
-      articlesActuels.filter((article) => article.produitId !== produitId),
-    );
-  }
+    return () => {
+      actif = false;
+    };
+  }, []); // Lance l'effet au montage du composant.
 
   /**
-   * Modifie la quantité d'un article et recalcule son montant.
+   * Supprime un article dans le panier de l'utilisateur connecté.
+   * Actualise l'affichage après la confirmation du serveur.
+   *
+   * @param produitId - Identifiant du produit à retirer.
+   * @author Amir
    */
-  function modifierQuantite(produitId: string, nouvelleQuantite: number) {
-    if (!Number.isSafeInteger(nouvelleQuantite) || nouvelleQuantite < 1) {
+  async function retirerArticle(produitId: string) {
+    if (modificationEnCours || tentativePaiementActive) {
       return;
     }
 
     setErreurModification("");
     setModificationEnCours(true);
 
-        const prixEnCentimes =
-          article.prixUnitaire !== null
-            ? Math.round(article.prixUnitaire * 100)
-            : null;
+    try {
+      const reponse = await fetch(
+        `http://localhost:4000/api/panier/articles/${encodeURIComponent(produitId)}`,
+        {
+          method: "DELETE",
 
-        return {
-          ...article,
-          quantite: nouvelleQuantite,
-          totalLigne:
-            prixEnCentimes !== null
-              ? (prixEnCentimes * nouvelleQuantite) / 100
-              : null,
-        };
-      }),
-    );
+          // Envoie le cookie permettant au serveur d'identifier l'utilisateur.
+          credentials: "include",
+        },
+      );
+
+      const donnees = await reponse.json();
+
+      if (!reponse.ok) {
+        throw new Error(donnees.message || "Impossible de retirer l'article.");
+      }
+
+      // Retire l'article affiché uniquement si le serveur confirme la suppression.
+      // Le sous-total est recalculé lors du nouvel affichage du composant.
+      setArticles((articlesActuels) =>
+        articlesActuels.filter((article) => article.produitId !== produitId),
+      );
+    } catch (error) {
+      // Conserve les articles affichés lorsque la suppression échoue.
+      setErreurModification(
+        error instanceof Error
+          ? error.message
+          : "Impossible de joindre le serveur.",
+      );
+    } finally {
+      setModificationEnCours(false);
+    }
   }
 
-  // Calcule le sous-total global en centimes.
+  /**
+   * Enregistre la nouvelle quantité, puis recharge le panier.
+   *
+   * @param produitId - Identifiant du produit à modifier.
+   * @param nouvelleQuantite - Nouvelle quantité souhaitée.
+   * @author Amir
+   */
+  async function modifierQuantite(produitId: string, nouvelleQuantite: number) {
+    // Refuse une quantité invalide ou une modification déjà en cours.
+    if (
+      modificationEnCours ||
+      !Number.isSafeInteger(nouvelleQuantite) ||
+      nouvelleQuantite < 1
+    ) {
+      return;
+    }
+
+    setErreurModification("");
+    setModificationEnCours(true);
+
+    // Permet de distinguer un échec d'enregistrement d'un échec d'affichage.
+    let quantiteEnregistree = false;
+
+    try {
+      const reponse = await fetch(
+        `http://localhost:4000/api/panier/articles/${encodeURIComponent(produitId)}`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          // Envoie la quantité finale souhaitée.
+          body: JSON.stringify({ quantite: nouvelleQuantite }),
+        },
+      );
+
+      const donnees = await reponse.json();
+
+      if (!reponse.ok) {
+        throw new Error(
+          donnees.message || "Impossible de modifier la quantité.",
+        );
+      }
+
+      quantiteEnregistree = true;
+
+      // Récupère les montants et la disponibilité calculés par le serveur.
+      const reponsePanier = await fetch("http://localhost:4000/api/panier", {
+        credentials: "include",
+      });
+
+      if (!reponsePanier.ok) {
+        throw new Error("Impossible de recharger le panier.");
+      }
+
+      const panierActualise = await reponsePanier.json();
+      setArticles(panierActualise.articles);
+    } catch (error) {
+      if (quantiteEnregistree) {
+        // L'enregistrement a réussi, mais l'affichage peut être périmé.
+        setErreurModification(
+          "La quantité a été enregistrée, mais le panier n'a pas pu être actualisé. Rechargez la page.",
+        );
+      } else {
+        setErreurModification(
+          error instanceof Error
+            ? error.message
+            : "Impossible de joindre le serveur.",
+        );
+      }
+    } finally {
+      setModificationEnCours(false);
+    }
+  }
+
+  // Additionne les montants des articles en centimes.
+  // Si un montant manque, le sous-total ne peut pas être calculé.
   let sousTotalEnCentimes: number | null = 0;
 
   for (const article of articles) {
@@ -99,6 +241,14 @@ function PagePanier() {
       <div className="container py-5">
         <h1 className="mb-4">Le panier</h1>
 
+        {/* Conserve le panier visible pour permettre une nouvelle tentative. */}
+        {erreurModification && (
+          <p className="alert alert-danger" role="alert">
+            {erreurModification}
+          </p>
+        )}
+
+        {/* Affiche un message si le panier est vide, sinon la liste des articles. */}
         {articles.length === 0 ? (
           <p>Votre panier est vide.</p>
         ) : (
@@ -132,6 +282,7 @@ function PagePanier() {
                         : "Prix indisponible"}
                     </p>
 
+                    {/* Quantité et boutons de modification du panier. */}
                     <div className="d-flex align-items-center gap-2">
                       <span>Quantité :</span>
 
@@ -209,7 +360,7 @@ function PagePanier() {
             </div>
           ))
         )}
-
+        {/* Sous-total global, affiché uniquement si le panier contient des articles. */}
         {articles.length > 0 && (
           <div className="border-top pt-3 mt-4 text-end">
             <p className="fs-5 fw-bold mb-1">
