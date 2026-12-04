@@ -24,6 +24,7 @@ import PagePanier from "./pages/PagePanier";
 import PageLivres from "./pages/PageLivres";
 import PageConnexion from "./pages/PageConnexion";
 import Games from "./pages/Games";
+import Administrateur from "./pages/Administrateur";
 import ProductDetails from "./pages/ProductDetails";
 import JeuDetails from "./pages/JeuDetails";
 import PageProfil from "./pages/PageProfil";
@@ -88,6 +89,10 @@ const router = createBrowserRouter([
       {
         path: "/games",
         element: <Games />,
+      },
+      {
+        path: "/administrateur",
+        element: <Administrateur />,
       },
       {
         path: "/profil",
