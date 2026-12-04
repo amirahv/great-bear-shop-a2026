@@ -1,17 +1,16 @@
+
 import { useEffect, useState } from "react";
 import "./PagePanier.css";
+
 import panierTemporaire, {
   type ArticlePanierDetaille,
 } from "../data/panierTemporaire";
 
+import FormulaireLivraison from "../components/FormulaireLivraison";
+
 const CLE_PANIER = "greatBearPanier";
 
-/**
- * Affiche les articles du panier et permet de modifier leurs quantités
- * ou de les retirer.
- */
 function PagePanier() {
-  // Récupère le panier sauvegardé ou utilise les articles temporaires.
   const [articles, setArticles] = useState<ArticlePanierDetaille[]>(() => {
     const sauvegarde = localStorage.getItem(CLE_PANIER);
 
@@ -26,30 +25,39 @@ function PagePanier() {
     return panierTemporaire;
   });
 
-  // Sauvegarde automatiquement chaque modification du panier.
+  // Indique si une tentative de paiement est en cours.
+  const [tentativePaiementActive, setTentativePaiementActive] =
+    useState(false);
+
+  // Sauvegarde automatiquement le panier.
   useEffect(() => {
     localStorage.setItem(CLE_PANIER, JSON.stringify(articles));
   }, [articles]);
 
-  /**
-   * Retire un article du panier.
-   */
+  // Retire un article du panier.
   function retirerArticle(produitId: string) {
+    if (tentativePaiementActive) return;
+
     setArticles((articlesActuels) =>
       articlesActuels.filter((article) => article.produitId !== produitId),
     );
   }
 
-  /**
-   * Modifie la quantité d'un article et recalcule son montant.
-   */
+  // Modifie la quantité et recalcule le sous-total.
   function modifierQuantite(produitId: string, nouvelleQuantite: number) {
-    if (!Number.isSafeInteger(nouvelleQuantite) || nouvelleQuantite < 1) {
+    if (
+      tentativePaiementActive ||
+      !Number.isSafeInteger(nouvelleQuantite) ||
+      nouvelleQuantite < 1
+    ) {
       return;
     }
 
-    setErreurModification("");
-    setModificationEnCours(true);
+    setArticles((articlesActuels) =>
+      articlesActuels.map((article) => {
+        if (article.produitId !== produitId) {
+          return article;
+        }
 
         const prixEnCentimes =
           article.prixUnitaire !== null
@@ -78,20 +86,6 @@ function PagePanier() {
     }
 
     sousTotalEnCentimes += Math.round(article.totalLigne * 100);
-  }
-
-  if (chargement) {
-    return <p className="container py-5">Chargement du panier…</p>;
-  }
-
-  if (erreur) {
-    return (
-      <div className="container py-5">
-        <p className="alert alert-danger" role="alert">
-          {erreur}
-        </p>
-      </div>
-    );
   }
 
   return (
@@ -140,9 +134,7 @@ function PagePanier() {
                         className="btn bouton-panier bouton-quantite"
                         aria-label={`Diminuer la quantité de ${article.nom}`}
                         disabled={
-                          modificationEnCours ||
-                          tentativePaiementActive ||
-                          article.quantite <= 1
+                          tentativePaiementActive || article.quantite <= 1
                         }
                         onClick={() =>
                           modifierQuantite(
@@ -162,9 +154,7 @@ function PagePanier() {
                         type="button"
                         className="btn bouton-panier bouton-quantite"
                         aria-label={`Augmenter la quantité de ${article.nom}`}
-                        disabled={
-                          modificationEnCours || tentativePaiementActive
-                        }
+                        disabled={tentativePaiementActive}
                         onClick={() =>
                           modifierQuantite(
                             article.produitId,
@@ -180,9 +170,7 @@ function PagePanier() {
                       <button
                         type="button"
                         className="btn bouton-panier bouton-retirer"
-                        disabled={
-                          modificationEnCours || tentativePaiementActive
-                        }
+                        disabled={tentativePaiementActive}
                         onClick={() => retirerArticle(article.produitId)}
                       >
                         Retirer
@@ -211,29 +199,28 @@ function PagePanier() {
         )}
 
         {articles.length > 0 && (
-          <div className="border-top pt-3 mt-4 text-end">
-            <p className="fs-5 fw-bold mb-1">
-              Sous-total du panier :{" "}
-              {sousTotalEnCentimes !== null
-                ? `${(sousTotalEnCentimes / 100).toFixed(2)} $`
-                : "Non calculable"}
-            </p>
+          <>
+            <div className="border-top pt-3 mt-4 text-end">
+              <p className="fs-5 fw-bold mb-1">
+                Sous-total du panier :{" "}
+                {sousTotalEnCentimes !== null
+                  ? `${(sousTotalEnCentimes / 100).toFixed(2)} $`
+                  : "Non calculable"}
+              </p>
 
-            <p className="text-muted mb-0">
-              Avant taxes et frais de livraison.
-            </p>
-          </div>
-        )}
-        {/* Affiche le formulaire de livraison uniquement si le panier contient des articles. */}
-        {articles.length > 0 && (
-          <FormulaireLivraison
-            desactive={
-              modificationEnCours ||
-              (!tentativePaiementActive &&
-                articles.some((article) => !article.disponible))
-            }
-            onTentativeActive={setTentativePaiementActive}
-          />
+              <p className="text-muted mb-0">
+                Avant taxes et frais de livraison.
+              </p>
+            </div>
+
+            <FormulaireLivraison
+              desactive={
+                tentativePaiementActive ||
+                articles.some((article) => !article.disponible)
+              }
+              onTentativeActive={setTentativePaiementActive}
+            />
+          </>
         )}
       </div>
     </div>
