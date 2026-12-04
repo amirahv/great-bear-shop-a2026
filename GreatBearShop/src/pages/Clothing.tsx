@@ -23,8 +23,13 @@ function Clothing() {
       .then((data) => {
         setApiProducts(data.filter((p) => p.categorie === "vetement"));
       })
-      .catch(() => {
-        setError("Impossible de charger les vêtements.");
+      .catch((err) => {
+        console.error("Erreur chargement vêtements :", err);
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Impossible de charger les vêtements."
+        );
       })
       .finally(() => setLoading(false));
   }, []);

@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import "./PagePanier.css";
 import type { ArticlePanierDetaille } from "../data/panierTemporaire";
@@ -149,8 +150,11 @@ function PagePanier() {
       return;
     }
 
-    setErreurModification("");
-    setModificationEnCours(true);
+    setArticles((articlesActuels) =>
+      articlesActuels.map((article) => {
+        if (article.produitId !== produitId) {
+          return article;
+        }
 
     // Permet de distinguer un échec d'enregistrement d'un échec d'affichage.
     let quantiteEnregistree = false;
@@ -222,20 +226,6 @@ function PagePanier() {
     sousTotalEnCentimes += Math.round(article.totalLigne * 100);
   }
 
-  if (chargement) {
-    return <p className="container py-5">Chargement du panier…</p>;
-  }
-
-  if (erreur) {
-    return (
-      <div className="container py-5">
-        <p className="alert alert-danger" role="alert">
-          {erreur}
-        </p>
-      </div>
-    );
-  }
-
   return (
     <div className="page-panier">
       <div className="container py-5">
@@ -291,9 +281,7 @@ function PagePanier() {
                         className="btn bouton-panier bouton-quantite"
                         aria-label={`Diminuer la quantité de ${article.nom}`}
                         disabled={
-                          modificationEnCours ||
-                          tentativePaiementActive ||
-                          article.quantite <= 1
+                          tentativePaiementActive || article.quantite <= 1
                         }
                         onClick={() =>
                           modifierQuantite(
@@ -313,9 +301,7 @@ function PagePanier() {
                         type="button"
                         className="btn bouton-panier bouton-quantite"
                         aria-label={`Augmenter la quantité de ${article.nom}`}
-                        disabled={
-                          modificationEnCours || tentativePaiementActive
-                        }
+                        disabled={tentativePaiementActive}
                         onClick={() =>
                           modifierQuantite(
                             article.produitId,
@@ -331,9 +317,7 @@ function PagePanier() {
                       <button
                         type="button"
                         className="btn bouton-panier bouton-retirer"
-                        disabled={
-                          modificationEnCours || tentativePaiementActive
-                        }
+                        disabled={tentativePaiementActive}
                         onClick={() => retirerArticle(article.produitId)}
                       >
                         Retirer
@@ -362,29 +346,28 @@ function PagePanier() {
         )}
         {/* Sous-total global, affiché uniquement si le panier contient des articles. */}
         {articles.length > 0 && (
-          <div className="border-top pt-3 mt-4 text-end">
-            <p className="fs-5 fw-bold mb-1">
-              Sous-total du panier :{" "}
-              {sousTotalEnCentimes !== null
-                ? `${(sousTotalEnCentimes / 100).toFixed(2)} $`
-                : "Non calculable"}
-            </p>
+          <>
+            <div className="border-top pt-3 mt-4 text-end">
+              <p className="fs-5 fw-bold mb-1">
+                Sous-total du panier :{" "}
+                {sousTotalEnCentimes !== null
+                  ? `${(sousTotalEnCentimes / 100).toFixed(2)} $`
+                  : "Non calculable"}
+              </p>
 
-            <p className="text-muted mb-0">
-              Avant taxes et frais de livraison.
-            </p>
-          </div>
-        )}
-        {/* Affiche le formulaire de livraison uniquement si le panier contient des articles. */}
-        {articles.length > 0 && (
-          <FormulaireLivraison
-            desactive={
-              modificationEnCours ||
-              (!tentativePaiementActive &&
-                articles.some((article) => !article.disponible))
-            }
-            onTentativeActive={setTentativePaiementActive}
-          />
+              <p className="text-muted mb-0">
+                Avant taxes et frais de livraison.
+              </p>
+            </div>
+
+            <FormulaireLivraison
+              desactive={
+                tentativePaiementActive ||
+                articles.some((article) => !article.disponible)
+              }
+              onTentativeActive={setTentativePaiementActive}
+            />
+          </>
         )}
       </div>
     </div>

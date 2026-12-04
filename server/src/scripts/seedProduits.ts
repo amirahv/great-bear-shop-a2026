@@ -515,6 +515,141 @@ const produits: Omit<Produit, "_id">[] = [
       categorieSirop: "Coffrets",
     },
   }),
+
+  // =====================================
+  // JEUX VIDÉO
+  // =====================================
+
+  creerProduit({
+    nom: "Journey to the Savage Planet",
+    categorie: "jeu-video",
+    prix: 39.99,
+    stock: STOCK_INITIAL,
+    images: ["/images/jeux/Journey_to_the_Savage_Planet.jpg"],
+    caracteristiques: {
+      developpeur: "Typhoon Studios",
+      editeur: "505 Games",
+      console: "PlayStation 4",
+    },
+  }),
+
+  creerProduit({
+    nom: "Dead by Daylight",
+    categorie: "jeu-video",
+    prix: 39.99,
+    stock: STOCK_INITIAL,
+    images: ["/images/jeux/Dead_by_Daylight.jpg"],
+    caracteristiques: {
+      developpeur: "Behaviour Interactive",
+      editeur: "Behaviour Interactive",
+      console: "PlayStation 5",
+    },
+  }),
+
+  creerProduit({
+    nom: "Prince of Persia: The Two Thrones",
+    categorie: "jeu-video",
+    prix: 9.99,
+    stock: STOCK_INITIAL,
+    images: ["/images/jeux/Prince_of_Persia_the_Two_Thrones.jpg"],
+    caracteristiques: {
+      developpeur: "Ubisoft Montreal",
+      editeur: "Ubisoft",
+      console: "PC",
+    },
+  }),
+
+  creerProduit({
+    nom: "Sea of Stars",
+    categorie: "jeu-video",
+    prix: 34.99,
+    stock: STOCK_INITIAL,
+    images: ["/images/jeux/Sea_of_Stars.jpg"],
+    caracteristiques: {
+      developpeur: "Sabotage Studio",
+      editeur: "Sabotage Studio",
+      console: "PlayStation 4",
+    },
+  }),
+
+  creerProduit({
+    nom: "Outlast",
+    categorie: "jeu-video",
+    prix: 19.99,
+    stock: STOCK_INITIAL,
+    images: ["/images/jeux/Outlast.jpg"],
+    caracteristiques: {
+      developpeur: "Red Barrels",
+      editeur: "Red Barrels",
+      console: "PlayStation 4",
+    },
+  }),
+
+  creerProduit({
+    nom: "Shadow of the Tomb Raider",
+    categorie: "jeu-video",
+    prix: 53.49,
+    stock: STOCK_INITIAL,
+    images: ["/images/jeux/Shadow_of_the_Tomb_Raider.jpg"],
+    caracteristiques: {
+      developpeur: "Eidos-Montréal",
+      editeur: "Square Enix",
+      console: "PlayStation 5",
+    },
+  }),
+
+  creerProduit({
+    nom: "Batman: Arkham Origins",
+    categorie: "jeu-video",
+    prix: 19.99,
+    stock: STOCK_INITIAL,
+    images: ["/images/jeux/Batman_Arkham_Origins.jpg"],
+    caracteristiques: {
+      developpeur: "WB Games Montréal",
+      editeur: "Warner Bros. Interactive Entertainment",
+      console: "PC",
+    },
+  }),
+
+  creerProduit({
+    nom: "Kona",
+    categorie: "jeu-video",
+    prix: 19.99,
+    stock: STOCK_INITIAL,
+    images: ["/images/jeux/Kona.jpg"],
+    caracteristiques: {
+      developpeur: "Parabole",
+      editeur: "Deep Silver",
+      console: "PlayStation 4",
+    },
+  }),
+
+  creerProduit({
+    nom: "Mass Effect Legendary Edition",
+    categorie: "jeu-video",
+    prix: 79.99,
+    stock: STOCK_INITIAL,
+    images: ["/images/jeux/Mass_Effect_Legendary_Edition.jpg"],
+    caracteristiques: {
+      developpeur: "BioWare",
+      editeur: "Electronic Arts",
+      console: "Xbox One",
+    },
+  }),
+
+  creerProduit({
+    nom: "Luigi's Mansion 3",
+    categorie: "jeu-video",
+    prix: 84.99,
+    stock: STOCK_INITIAL,
+    images: ["/images/jeux/Luigi's_Mansion_3.jpg"],
+    caracteristiques: {
+      developpeur: "Next Level Games",
+      editeur: "Nintendo",
+      console: "Nintendo Switch",
+    },
+  }),
+
 ];
 
 /**
@@ -522,6 +657,14 @@ const produits: Omit<Produit, "_id">[] = [
  * Les vêtements sont distingués par leur marque et leur genre.
  * Les livres sont distingués par leur ISBN.
  * Les sirops sont distingués par leur marque et leur nom.
+ */
+
+/**
+ * Identifie chaque produit pour éviter les doublons.
+ * Les vêtements sont distingués par leur marque et leur genre.
+ * Les livres sont distingués par leur ISBN.
+ * Les sirops sont distingués par leur marque et leur nom.
+ * Les jeux vidéo sont distingués par leur nom et leur console.
  */
 function filtreProduit(produit: Omit<Produit, "_id">) {
   if (produit.categorie === "vetement") {
@@ -540,12 +683,21 @@ function filtreProduit(produit: Omit<Produit, "_id">) {
     };
   }
 
+  if (produit.categorie === "jeu-video") {
+    return {
+      nom: produit.nom,
+      categorie: produit.categorie,
+      "caracteristiques.console": produit.caracteristiques.console,
+    };
+  }
+
   return {
     nom: produit.nom,
     categorie: produit.categorie,
     "caracteristiques.marque": produit.caracteristiques.marque,
   };
 }
+
 
 async function remplirInventaire(): Promise<void> {
   const uri = process.env.MONGODB_URI;
