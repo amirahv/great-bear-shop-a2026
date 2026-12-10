@@ -15,6 +15,7 @@ function estCategorieProduit(valeur: unknown): valeur is CategorieProduit {
     "livre",
     "vetement",
     "sirop-erable",
+    "jeu-video",
   ];
 
   return (
