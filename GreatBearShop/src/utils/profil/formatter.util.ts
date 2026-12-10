@@ -13,7 +13,7 @@ export const formaterDate = (date: string) =>
 // formatte l'affichage de l'adresse de livraison
 export function formaterAdresse(adresse: Adresse): string {
   const appartement = adresse.numAppartement
-    ? `app. ${adresse.numAppartement}`
+    ? `app. ${adresse.numAppartement}, `
     : "";
 
   return `${adresse.noCivic} ${adresse.rue}, ${appartement}${adresse.ville} (${adresse.province}) ${adresse.codePostal}, ${adresse.pays}`;

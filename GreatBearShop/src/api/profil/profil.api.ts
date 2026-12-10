@@ -1,5 +1,6 @@
 import type { UtilisateurPublic } from "./utilisateurPublic.interface";
 import type { CommandeUtilisateur } from "./commandeUtilisateur.interface";
+import type { ModificationProfil } from "./modificationProfil.interface";
 
 // point d'acces au backend
 const API_URL = import.meta.env.VITE_API_URL;
@@ -41,4 +42,27 @@ export async function obtenirCommandes(): Promise<
   }
 
   return data as CommandeUtilisateur[];
+}
+
+// met a jour les informations de l'utilisateur connecte (identifie par son token)
+// le backend ne retourne qu'un message : il faut recharger le profil apres l'appel
+export async function modifierMonProfil(
+  modifications: ModificationProfil,
+): Promise<void> {
+  const reponse = await fetch(`${API_URL}/api/utilisateurs/actualiser`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    credentials: "include", // envoie le cookie contenant le token
+    body: JSON.stringify(modifications),
+  });
+
+  const data = await reponse.json().catch(() => null);
+
+  if (reponse.status === 401) {
+    throw new Error("Votre session a expiré. Veuillez vous reconnecter.");
+  }
+
+  if (!reponse.ok) {
+    throw new Error(data?.message ?? "Impossible de mettre à jour le profil.");
+  }
 }
