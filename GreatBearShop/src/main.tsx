@@ -86,7 +86,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/profil",
-        element: <PageProfil />,
+        element: <Profil />,
       },
       {
         path: "/paiement/retour",

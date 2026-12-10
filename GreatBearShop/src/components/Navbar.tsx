@@ -15,6 +15,7 @@ function Navbar() {
     { name: "PANIER", path: "/panier" },
     { name: "CONNEXION", path: "/connexion" },
     { name: "INSCRIPTION", path: "/inscription" },
+    { name: "PROFIL", path: "/profil" },
   ];
 
   return (
