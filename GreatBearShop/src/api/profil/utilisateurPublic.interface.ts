@@ -5,5 +5,6 @@ export interface UtilisateurPublic {
   nom: string;
   prenom: string;
   courriel: string;
+  dateCreation?: string; // date ISO envoyee par le backend
   adresse?: Adresse[];
 }

@@ -24,6 +24,7 @@ import {
   obtenirMonProfil,
   obtenirCommandes,
   modifierMonProfil,
+  seDeconnecter,
 } from "../api/profil/profil.api";
 import {
   formaterMontant,
@@ -43,16 +44,34 @@ const ETIQUETTES_STATUT: Record<
   ANNULEE: { texte: "Annulée", classe: "bg-danger" },
 };
 
-// entete du profil : carte avec le nom en gros et en gras, le courriel en dessous
-function ProfilHeader({ prenom, nom, courriel }: UtilisateurPublic) {
+// entete du profil : nom en gros et en gras, courriel en dessous
+// a droite : l'annee de creation du compte
+function ProfilHeader({
+  prenom,
+  nom,
+  courriel,
+  dateCreation,
+}: UtilisateurPublic) {
+  const anneeInscription = dateCreation
+    ? new Date(dateCreation).getFullYear()
+    : null;
+
   return (
     <div className="card shadow-sm mb-4">
-      <div className="card-body">
-        <h1 className="h2 fw-bold mb-1">
-          {prenom} {nom}
-        </h1>
+      <div className="card-body d-flex justify-content-between align-items-start">
+        <div>
+          <h1 className="h2 fw-bold mb-1">
+            {prenom} {nom}
+          </h1>
 
-        <p className="text-muted mb-0">{courriel}</p>
+          <p className="text-muted mb-0">{courriel}</p>
+        </div>
+
+        {anneeInscription && (
+          <span className="text-black-50 small text-nowrap ms-3">
+            Membre depuis {anneeInscription}
+          </span>
+        )}
       </div>
     </div>
   );
@@ -145,7 +164,12 @@ const CHAMPS_ADRESSE: {
   numerique?: boolean;
   facultatif?: boolean;
 }[] = [
-  { nom: "noCivic", libelle: "No civique", colonne: "col-md-3", numerique: true },
+  {
+    nom: "noCivic",
+    libelle: "No civique",
+    colonne: "col-md-3",
+    numerique: true,
+  },
   { nom: "rue", libelle: "Rue", colonne: "col-md-6" },
   {
     nom: "numAppartement",
@@ -575,6 +599,24 @@ function Profil() {
     null,
   );
   const [chargement, setChargement] = useState(true);
+  const [deconnexion, setDeconnexion] = useState(false);
+
+  // deconnecte l'utilisateur puis le renvoie vers la page de connexion
+  async function handleDeconnexion() {
+    setDeconnexion(true);
+
+    try {
+      await seDeconnecter();
+      navigate("/connexion");
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Impossible de se déconnecter.",
+      );
+      setDeconnexion(false);
+    }
+  }
 
   // recharge les informations de l'utilisateur (ex. apres une modification)
   const rechargerProfil = useCallback(async () => {
@@ -635,6 +677,7 @@ function Profil() {
           prenom={utilisateur.prenom}
           nom={utilisateur.nom}
           courriel={utilisateur.courriel}
+          dateCreation={utilisateur.dateCreation}
         />
       )}
 
@@ -647,6 +690,26 @@ function Profil() {
       )}
 
       {commandes && <ProfileHistorique commandes={commandes} />}
+
+      {/* Bouton de deconnexion, en bas de la page */}
+      {utilisateur && (
+        <div className="text-center mt-4 mb-5">
+          <button
+            type="button"
+            className="btn bg-danger-subtle text-danger-emphasis border border-danger-subtle px-4"
+            onClick={handleDeconnexion}
+            disabled={deconnexion}
+          >
+            {deconnexion && (
+              <span
+                className="spinner-border spinner-border-sm me-2"
+                aria-hidden="true"
+              />
+            )}
+            Se déconnecter
+          </button>
+        </div>
+      )}
     </div>
   );
 }

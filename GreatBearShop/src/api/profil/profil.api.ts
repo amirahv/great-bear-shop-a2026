@@ -66,3 +66,16 @@ export async function modifierMonProfil(
     throw new Error(data?.message ?? "Impossible de mettre à jour le profil.");
   }
 }
+
+// deconnecte l'utilisateur : le backend supprime le cookie contenant le token
+export async function seDeconnecter(): Promise<void> {
+  const reponse = await fetch(`${API_URL}/api/utilisateurs/logout`, {
+    method: "POST",
+    credentials: "include", // necessaire pour que le cookie soit supprime
+  });
+
+  if (!reponse.ok) {
+    const data = await reponse.json().catch(() => null);
+    throw new Error(data?.message ?? "Impossible de se déconnecter.");
+  }
+}
