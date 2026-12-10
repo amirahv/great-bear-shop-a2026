@@ -1,6 +1,10 @@
 import type { ObjectId } from "mongodb";
 
-export type CategorieProduit = "livre" | "vetement" | "sirop-erable";
+export type CategorieProduit =
+  | "livre"
+  | "vetement"
+  | "sirop-erable"
+  | "jeu-video";
 
 export interface CaracteristiquesProduit {
   // Livre
@@ -23,6 +27,11 @@ export interface CaracteristiquesProduit {
   couleur?: string;
   categorieSirop?: string;
   biologique?: boolean;
+
+  // Jeux vidéo
+  developpeur?: string;
+  editeur?: string;
+  console?: string;
 }
 
 export interface Produit {
