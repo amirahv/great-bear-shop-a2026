@@ -20,7 +20,7 @@ function JeuDetails() {
         );
     }
 
-    function ajouterAuPanier() {
+    const ajouterAuPanier = () => {
         const CLE_PANIER = "greatBearPanier";
         const panier = JSON.parse(localStorage.getItem(CLE_PANIER) || "[]");
         const produitId = `jeu-${jeu.id}`;
@@ -48,7 +48,7 @@ function JeuDetails() {
 
         localStorage.setItem(CLE_PANIER, JSON.stringify(panier));
         setAjoute(true);
-    }
+    };
 
     return (
         <div style={{ backgroundColor: "#f8f5ef", minHeight: "70vh" }}>
