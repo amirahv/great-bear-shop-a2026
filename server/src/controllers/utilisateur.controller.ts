@@ -199,11 +199,12 @@ export async function getMonProfil(req: Request, res: Response): Promise<void> {
     res.status(401).json({
       message: "Utilisateur non authentifié",
     });
+    return;
   }
 
   const { motDePasseHash: _hash, ...utilisateurPublic } = utilisateur;
 
-  res.status(200).json(utilisateur);
+  res.status(200).json(utilisateurPublic);
 }
 
 /**
