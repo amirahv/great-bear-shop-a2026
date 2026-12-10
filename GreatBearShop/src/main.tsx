@@ -1,11 +1,6 @@
-
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import {
-  createBrowserRouter,
-  RouterProvider,
-  Outlet,
-} from "react-router";
+import { createBrowserRouter, RouterProvider, Outlet } from "react-router";
 
 import "bootstrap/dist/css/bootstrap.min.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
@@ -26,6 +21,7 @@ import PageConnexion from "./pages/PageConnexion";
 import Games from "./pages/Games";
 import Administrateur from "./pages/Administrateur";
 import ProductDetails from "./pages/ProductDetails";
+import JeuDetails from "./pages/JeuDetails";
 import PageProfil from "./pages/PageProfil";
 import PageRetourPaiement from "./pages/PageRetourPaiement";
 
@@ -69,6 +65,12 @@ const router = createBrowserRouter([
         path: "/produit/:id",
         element: <ProductDetails />,
       },
+
+      {
+        path: "/jeu/:id",
+        element: <JeuDetails />,
+      },
+
       {
         path: "/connexion",
         element: <PageConnexion />,
