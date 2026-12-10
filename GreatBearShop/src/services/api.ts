@@ -4,7 +4,7 @@ export interface ProduitAPI {
   _id: string;
   nom: string;
   description?: string;
-  categorie: "livre" | "vetement" | "sirop-erable";
+  categorie: "livre" | "vetement" | "sirop-erable" | "jeu-video";
   prix: number;
   stock: number;
   images: string[];
@@ -30,6 +30,11 @@ export interface ProduitAPI {
     biologique?: boolean;
     format?: string;
     regionProduction?: string;
+
+    // Jeux vidéo
+    developpeur?: string;
+    editeur?: string;
+    console?: string;
   };
 }
 
