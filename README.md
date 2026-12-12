@@ -1,6 +1,6 @@
 # The Great Bear Shop
 
-The Great Bear Shop est un site de commerce électronique qui met en valeur des produits canadiens : livres, vêtements, produits de d'érable et jeux vidéo.
+The Great Bear Shop est un site de commerce électronique qui met en valeur des produits canadiens : livres, vêtements, produits de l'érable et jeux vidéo.
 
 Le client peut parcourir le catalogue, gérer son panier, payer en ligne avec Stripe et suivre ses commandes à partir de son profil. L'administrateur dispose d'un tableau de bord pour gérer les utilisateurs, les commandes et l'inventaire.
 
@@ -14,8 +14,8 @@ Le projet est une application web complète : un frontend React (Vite + TypeScri
 - **Création de compte** : inscription avec nom, prénom, courriel, mot de passe (8 caractères minimum) et adresse (Maison, Travail ou Autre).
 - **Connexion et déconnexion** : authentification par jeton JWT conservé dans un cookie `httpOnly`.
 - **Panier** : ajout d'articles, modification des quantités et retrait d'articles. Le panier est enregistré dans la base de données et associé au compte.
-- **Paiement en ligne** : saisie de l'adresse de livraison, puis paiement sécurisé avec Stripe Checkout et page de retour qui confirme le résultat du paiement.
-- **Réservation du stock** : les quantités sont réservées au moment de la commande et remises en inventaire si le paiement échoue, expire ou est abandonné.
+- **Paiement en ligne** : saisie de l'adresse de livraison, puis paiement avec Stripe Checkout en mode test et page de retour affichant le résultat du paiement.
+- **Réservation du stock** : les quantités sont réservées au moment de la commande. Des mécanismes de libération sont prévus en cas d’échec, d’expiration ou d’abandon du paiement ; les limites connues sont précisées dans la section Paiement avec Stripe.
 - **Profil** :
   - affichage du nom, du courriel et de l'année d'inscription (« Membre depuis ») ;
   - modification du prénom, du nom, du courriel, du mot de passe et de l'adresse principale ;
@@ -31,6 +31,36 @@ Le projet est une application web complète : un frontend React (Vite + TypeScri
   - ajout de nouveaux produits ;
   - modification des produits existants (prix, stock, description, etc.) ;
   - désactivation et réactivation d'un produit sans le supprimer de la base de données.
+
+# Paiement avec Stripe
+
+L’intégration utilise Stripe Checkout en **mode test**. Elle relie le panier, les informations de livraison, la commande et le paiement.
+
+## Travaux réalisés
+
+- **Parcours depuis le panier** : saisie des informations de livraison et déclenchement du paiement.
+- **Session Stripe Checkout** : création côté serveur d’une session associée à la commande et redirection vers Stripe.
+- **Confirmation du paiement** : traitement du webhook Stripe et mise à jour de la commande.
+- **Page de retour** : affichage du résultat du paiement et possibilité de reprendre le paiement de la même commande après un retour depuis Stripe.
+- **Panier** : actualisation après confirmation du paiement.
+- **Stock** : réservation des quantités lors de la commande et mécanismes de récupération pour les opérations interrompues.
+
+## Essais confirmés
+
+- Paiement réussi en mode test et actualisation du panier après confirmation.
+- Parcours vérifié dans Microsoft Edge : **Panier → Stripe → Précédent → Reprendre le paiement → Paiement réussi**.
+- Au sprint 6, essais d’expiration d’une commande sans session Stripe et de reprise sans deuxième retrait de stock. Ces essais ne couvrent pas tous les cas de récupération sur la version finale.
+
+## Correctifs restant à développer
+
+- **Éviter les commandes en double** : une deuxième commande peut encore être créée si l’utilisateur revient au panier et recommence le parcours d’achat. La réutilisation de la commande en attente doit être fiabilisée dans ce cas.
+- **Libérer les réservations bloquées** : une réservation de stock peut rester conservée lorsqu’aucune session Stripe associée n’est retrouvée. Ce cas doit être pris en charge par le mécanisme de récupération.
+
+## Validations restantes
+
+- Compléter les essais de paiement refusé, d’annulation et d’expiration dans le parcours complet depuis le navigateur.
+- Revérifier, après les dernières fusions, la cohérence entre le statut de la commande, le contenu du panier et les quantités en stock.
+- Préparer et valider le passage aux paiements réels avant une mise en production. Les essais réalisés dans le cadre du projet concernent le mode test.
 
 # Architecture
 
